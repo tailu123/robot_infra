@@ -1,0 +1,245 @@
+dr_nodectl:
+  dds:
+    domain_id: 0
+    # 同时支持 eth0（物理网口）和 lo（SHM 本地通信）
+    network_interface: "eth0"
+    service_topic: "/NODECTL_CMD"
+    status_topic: "/NODECTL_STATUS"
+
+  process:
+    health_check_interval_ms: 1000
+    audit_interval_sec: 15
+    startup_delay_sec: 2
+    readiness_checks:
+      network_interfaces: ["lo", "eth0"]
+      ping_targets: ["10.21.33.103", "10.21.33.106"]
+      require_shm: true
+      require_time_sync: true
+      check_interval_sec: 1
+      multicast_route: "239.255.0.0/24"
+      multicast_interface: "eth0"
+      require_lo_multicast: true
+      global_timeout_sec: 60
+
+  modules:
+
+    - name: motion_master
+      description: "motion_master"
+      unit_name: "motion_master.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_AOS","CC3_AOS","CA9C_AOS"]
+      start_order: 1
+
+    - name: battery_node
+      description: "battery_node"
+      unit_name: "battery_node.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_AOS","CC3_AOS","CA9C_AOS"]
+      start_order: 1
+      pre_delay: 10
+
+    - name: deviceCtrl_node
+      description: "deviceCtrl_node"
+      unit_name: "deviceCtrl_node.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_AOS","CC3_AOS","CA9C_AOS"]
+      start_order: 20
+    
+    - name: robot_server
+      description: "robot_server"
+      unit_name: "robot_server.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_AOS","CC3_AOS","CA9C_AOS"]
+      start_order: 30
+
+    - name: rtk_node
+      description: "rtk_node"
+      unit_name: "rtk_node.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_NOS","CC3_NOS","CA9C_NOS"]
+      start_order: 40
+
+    - name: gps_node
+      description: "gps_node"
+      unit_name: "gps_node.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_NOS","CC3_NOS","CA9C_NOS"]
+      start_order: 41
+
+    - name: rsdriver
+      description: "rsdriver"
+      unit_name: "rsdriver.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_AOS","CC3_AOS","CA9C_AOS"]
+      start_order: 50
+
+    - name: hsdriver
+      description: "hsLidar"
+      unit_name: "hsLidar.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_AOS","CC3_AOS","CA9C_AOS"]
+      start_order: 51
+
+    - name: charge_manager
+      description: "charge_manager"
+      unit_name: "charge_manager.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_AOS","CC3_AOS","CA9C_AOS"]
+      start_order: 60
+
+    - name: reflective_column
+      description: "reflective_column"
+      unit_name: "reflective_column.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_AOS","CC3_AOS","CA9C_AOS"]
+      start_order: 61
+
+    - name: audio_wakeup
+      description: "audio_wakeup"
+      unit_name: "audio_wakeup.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_AOS","CC3_AOS","CA9C_AOS"]
+      start_order: 70
+      pre_delay: 5
+
+    - name: mediamtx
+      description: "mediamtx"
+      unit_name: "mediamtx.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_AOS","CC3_AOS","CA9C_AOS"]
+      start_order: 80
+      pre_delay: 15
+
+    - name: usb_cam
+      description: "usb_cam"
+      unit_name: "usb_cam.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_AOS","CC3_AOS","CA9C_AOS"]
+      start_order: 81
+
+    - name: height_map_nav
+      description: "height_map_nav"
+      unit_name: "height_map_nav.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_AOS","CC3_AOS","CA9C_AOS"]
+      start_order: 90
+
+    - name: lio-perception
+      description: "lio-perception"
+      unit_name: "lio-perception.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_AOS","CC3_AOS","CA9C_AOS"]
+      start_order: 100
+
+    - name: handler
+      description: "handler"
+      unit_name: "handler.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_AOS","CC3_AOS","CA9C_AOS"]
+      start_order: 110
+
+    - name: rob_bag
+      description: "rob_bag"
+      unit_name: "rob_bag.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_AOS","CC3_AOS","CA9C_AOS"]
+      start_order: 120
+    
+
+#GOS
+    - name: usb_cam_106
+      description: "usb_cam_106"
+      unit_name: "usb_cam_106.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_NOS","CC3_NOS","CA9C_NOS"]
+      start_order: 200
+      pre_delay: 15
+
+    - name: localization
+      description: "localization"
+      unit_name: "localization.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_NOS","CC3_NOS","CA9C_NOS"]
+      start_order: 210
+      pre_delay: 1
+
+    - name: traversability_estimation
+      description: "traversability_estimation"
+      unit_name: "traversability_estimation.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_NOS","CC3_NOS","CA9C_NOS"]
+      start_order: 220
+      pre_delay: 1
+
+    - name: accumulate_cloud
+      description: "accumulate_cloud"
+      unit_name: "accumulate_cloud.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_NOS","CC3_NOS","CA9C_NOS"]
+      start_order: 230
+      pre_delay: 1
+  
+    - name: global_planner
+      description: "global_planner"
+      unit_name: "global_planner.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_NOS","CC3_NOS","CA9C_NOS"]
+      start_order: 240
+      pre_delay: 1
+
+    - name: planner
+      description: "planner"
+      unit_name: "planner.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_NOS","CC3_NOS","CA9C_NOS"]
+      start_order: 250
+      pre_delay: 1
+
+    - name: yesense
+      description: "yesense"
+      unit_name: "yesense.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_NOS","CC3_NOS","CA9C_NOS"]
+      start_order: 260
+      pre_delay: 1
+
+
+    - name: rsdriver
+      description: "rsdriver"
+      unit_name: "rsdriver.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_NOS","CC3_NOS","CA9C_NOS"]
+      start_order: 270
+
+    - name: hsdriver
+      description: "hsLidar"
+      unit_name: "hsLidar.service"
+      enabled: true
+      autostart: true
+      supported_os: ["CD1_NOS","CC3_NOS","CA9C_NOS"]
+      start_order: 280

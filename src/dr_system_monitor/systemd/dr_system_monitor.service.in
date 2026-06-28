@@ -1,0 +1,18 @@
+[Unit]
+Description=dr system monitor
+After=network.target
+
+[Service]
+Type=simple
+User=user
+UMask=0002
+ExecStart=@DR_SYSTEM_MONITOR_SERVICE_SCRIPT@
+WorkingDirectory=/var/opt/robot/data
+Restart=always
+RestartSec=2
+TimeoutStopSec=5s
+KillMode=control-group
+FinalKillSignal=SIGKILL
+
+[Install]
+WantedBy=multi-user.target

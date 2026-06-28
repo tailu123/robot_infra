@@ -1,0 +1,16 @@
+# polkit local-authority rule for legacy polkit (<= 0.105, Ubuntu 18.04 / L4T)
+# Allow the "user" account to manage systemd units without interactive auth,
+# so dr_nodectl (running as User=user) can orchestrate robot services.
+#
+# NOTE: polkit 0.105 only reads .pkla files under
+#   /etc/polkit-1/localauthority/50-local.d/
+# Newer polkit (>= 0.106) reads .rules files under
+#   /etc/polkit-1/rules.d/
+# We ship both formats; postinst installs the appropriate one(s).
+
+[Allow user to manage systemd units]
+Identity=unix-user:user
+Action=org.freedesktop.systemd1.manage-units;org.freedesktop.systemd1.manage-unit-files;org.freedesktop.systemd1.reload-daemon
+ResultAny=yes
+ResultInactive=yes
+ResultActive=yes

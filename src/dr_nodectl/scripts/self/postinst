@@ -1,0 +1,17 @@
+#!/bin/bash
+set -e
+
+echo "dr_nodectl: Running post-installation setup..."
+
+chmod +x /opt/robot/share/dr_nodectl/bin/dr_nodectl
+
+SERVICE_FILE="/lib/systemd/system/dr_nodectl.service"
+cp /opt/robot/share/dr_nodectl/systemd/dr_nodectl.service "${SERVICE_FILE}"
+chmod 644 "${SERVICE_FILE}"
+
+systemctl daemon-reload
+systemctl enable dr_nodectl.service
+systemctl restart dr_nodectl.service
+
+echo "dr_nodectl: Post-installation completed successfully"
+exit 0

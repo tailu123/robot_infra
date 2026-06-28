@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>dr_nodectl CD1 测试报告</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --accent-color: #3498db;
+            --success-bg: #e8f5e9;
+            --success-text: #27ae60;
+            --terminal-bg: #1e1e1e;
+            --terminal-text: #d4d4d4;
+            --log-time: #85c46c;
+            --log-info: #35a7ff;
+            --log-string: #ce9178;
+            --log-cmd: #f4bf75;
+            --log-error: #f44336;
+        }
+
+        body {
+            font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        h1 { color: var(--primary-color); border-bottom: 3px solid var(--accent-color); padding-bottom: 10px; margin-top: 0; }
+        h2 { color: var(--primary-color); border-left: 6px solid var(--accent-color); padding-left: 15px; margin-top: 40px; }
+        h3 { margin-top: 30px; color: #444; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 14px; }
+        table th, table td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        table th { background-color: #f8f9fa; color: #666; font-weight: 600; }
+
+        .status-pass { background: var(--success-text); color: white; padding: 2px 8px; border-radius: 4px; font-weight: bold; font-size: 0.85em; }
+
+        /* 终端样式 */
+        .terminal-container {
+            background-color: var(--terminal-bg);
+            border-radius: 8px;
+            margin: 15px 0;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .terminal-header {
+            background: #333;
+            padding: 8px 15px;
+            display: flex;
+            gap: 6px;
+        }
+        .dot { width: 10px; height: 10px; border-radius: 50%; }
+        .red { background: #ff5f56; }
+        .yellow { background: #ffbd2e; }
+        .green { background: #27c93f; }
+
+        .terminal-body {
+            padding: 15px;
+            margin: 0;
+            overflow-x: auto;
+            counter-reset: line;
+        }
+
+        code.log-block {
+            display: block;
+            font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+            font-size: 13px;
+            color: var(--terminal-text);
+            white-space: pre;
+            line-height: 1.6;
+        }
+
+        .log-line { display: block; }
+        .log-line::before {
+            counter-increment: line;
+            content: counter(line);
+            display: inline-block;
+            width: 2.5em;
+            margin-right: 1.2em;
+            color: #555;
+            text-align: right;
+            user-select: none;
+        }
+
+        /* 日志颜色 */
+        .t-time { color: var(--log-time); }
+        .t-info { color: var(--log-info); font-weight: bold; }
+        .t-unit { color: var(--log-string); }
+        .t-cmd { color: var(--log-cmd); }
+        .t-err { color: var(--log-error); }
+
+        .summary-box {
+            background-color: var(--success-bg);
+            border: 1px solid var(--success-text);
+            color: var(--success-text);
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+
+        hr { border: 0; border-top: 1px solid #eee; margin: 30px 0; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>dr_nodectl CD1 测试报告</h1>
+
+    <table>
+        <tr><th>项目</th><td>dr_nodectl</td></tr>
+        <tr><th>文档版本</th><td>1.0</td></tr>
+        <tr><th>测试日期</th><td>2026-03-19</td></tr>
+        <tr><th>软件版本</th><td></td></tr>
+        <tr><th>测试人员</th><td></td></tr>
+    </table>
+
+    <hr>
+
+    <h2>1 测试目的</h2>
+    <p>验证 <code>dr_nodectl</code> 在 CD1 环境下的核心能力：</p>
+    <ul>
+        <li>配置加载与板型识别</li>
+        <li>systemd service 接管与有序拉起</li>
+        <li>FastDDS 命令控制启停</li>
+        <li>FastDDS 状态发布</li>
+        <li>log4cplus 健康审计输出</li>
+    </ul>
+
+    <h2>2 测试环境</h2>
+    <table>
+        <tr><th>项目</th><th>说明</th></tr>
+        <tr><td>目标板</td><td>CD1_AOS 483 号板</td></tr>
+        <tr><td>板型标识</td><td><code>CD1_AOS</code></td></tr>
+        <tr><td>运行方式</td><td>systemd service（root）</td></tr>
+        <tr><td>配置文件</td><td><code>dr_nodectl.yaml</code></td></tr>
+        <tr><td>受管模块</td><td>7 个</td></tr>
+    </table>
+
+    <table>
+        <thead>
+            <tr><th>模块名</th><th>systemd unit</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>gps_node</td><td>gps_node.service</td></tr>
+            <tr><td>cpunode</td><td>cpunode.service</td></tr>
+            <tr><td>yesense</td><td>yesense.service</td></tr>
+            <tr><td>battery_node</td><td>battery_node.service</td></tr>
+            <tr><td>rsdriver</td><td>rsdriver.service</td></tr>
+            <tr><td>rl_deploy</td><td>rl_deploy.service</td></tr>
+            <tr><td>basic_server</td><td>basic_server.service</td></tr>
+        </tbody>
+    </table>
+
+    <h2>3 测试结果总览</h2>
+    <table>
+        <thead>
+            <tr><th>编号</th><th>测试项</th><th>关联标准</th><th>结果</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>T-01</td><td>启动后日志显示板型和匹配模块清单</td><td>AC-001</td><td><span class="status-pass">PASS</span></td></tr>
+            <tr><td>T-02</td><td>autostart 模块按 start_order 有序拉起</td><td>AC-002</td><td><span class="status-pass">PASS</span></td></tr>
+            <tr><td>T-03</td><td>DDS 命令可触发模块启停</td><td>AC-003</td><td><span class="status-pass">PASS</span></td></tr>
+            <tr><td>T-04</td><td>状态按模块维度 DDS 发布</td><td>AC-004</td><td><span class="status-pass">PASS</span></td></tr>
+            <tr><td>T-05</td><td>周期性输出健康审计日志</td><td>AC-005</td><td><span class="status-pass">PASS</span></td></tr>
+        </tbody>
+    </table>
+    <div class="summary-box">总结：5/5 项通过，CD1 环境核心功能验证通过。</div>
+
+    <h2>4 测试详情</h2>
+
+    <h3>T-01 板型识别与模块清单（AC-001）</h3>
+    <p><strong>预期</strong>：启动日志输出板型标识和匹配的模块列表。<br>
+       <strong>实际</strong>：正确识别 <code>CD1_AOS</code>，匹配 7 个模块。</p>
+    <div class="terminal-container">
+        <div class="terminal-header"><div class="dot red"></div><div class="dot yellow"></div><div class="dot green"></div></div>
+        <div class="terminal-body">
+            <code class="log-block"><span class="log-line">[<span class="t-time">2026-03-19 15:47:34.979</span>] [<span class="t-info">INFO</span>] Environment detected -> Board: CD1_AOS</span><span class="log-line">[<span class="t-time">2026-03-19 15:47:34.979</span>] [<span class="t-info">INFO</span>] Loaded dr_nodectl.yaml. 7 units matched for [CD1_AOS].</span><span class="log-line">[<span class="t-time">2026-03-19 15:47:34.979</span>] [<span class="t-info">INFO</span>]   - <span class="t-unit">gps_node (gps_node.service)</span></span><span class="log-line">[<span class="t-time">2026-03-19 15:47:34.979</span>] [<span class="t-info">INFO</span>]   - <span class="t-unit">cpunode (cpunode.service)</span></span><span class="log-line">[<span class="t-time">2026-03-19 15:47:34.979</span>] [<span class="t-info">INFO</span>]   - <span class="t-unit">yesense (yesense.service)</span></span><span class="log-line">[<span class="t-time">2026-03-19 15:47:34.979</span>] [<span class="t-info">INFO</span>]   - <span class="t-unit">battery_node (battery_node.service)</span></span><span class="log-line">[<span class="t-time">2026-03-19 15:47:34.979</span>] [<span class="t-info">INFO</span>]   - <span class="t-unit">rsdriver (rsdriver.service)</span></span><span class="log-line">[<span class="t-time">2026-03-19 15:47:34.979</span>] [<span class="t-info">INFO</span>]   - <span class="t-unit">rl_deploy (rl_deploy.service)</span></span><span class="log-line">[<span class="t-time">2026-03-19 15:47:34.979</span>] [<span class="t-info">INFO</span>]   - <span class="t-unit">basic_server (basic_server.service)</span></span></code>
+        </div>
+    </div>
+
+    <h3>T-02 有序自动拉起（AC-002）</h3>
+    <p><strong>预期</strong>：autostart 模块按 start_order 顺序逐个启动。<br>
+       <strong>实际</strong>：7 个模块按顺序依次调用 D-Bus StartUnit，间隔约 30-70ms。</p>
+    <div class="terminal-container">
+        <div class="terminal-header"><div class="dot red"></div><div class="dot yellow"></div><div class="dot green"></div></div>
+        <div class="terminal-body">
+            <code class="log-block"><span class="log-line">[<span class="t-time">15:47:35.154</span>] Starting unit '<span class="t-unit">gps_node.service</span>' via D-Bus...</span><span class="log-line">[<span class="t-time">15:47:35.161</span>] Starting unit '<span class="t-unit">cpunode.service</span>' via D-Bus...</span><span class="log-line">[<span class="t-time">15:47:35.226</span>] Starting unit '<span class="t-unit">yesense.service</span>' via D-Bus...</span><span class="log-line">[<span class="t-time">15:47:35.249</span>] Starting unit '<span class="t-unit">battery_node.service</span>' via D-Bus...</span><span class="log-line">[<span class="t-time">15:47:35.297</span>] Starting unit '<span class="t-unit">rsdriver.service</span>' via D-Bus...</span><span class="log-line">[<span class="t-time">15:47:35.345</span>] Starting unit '<span class="t-unit">rl_deploy.service</span>' via D-Bus...</span><span class="log-line">[<span class="t-time">15:47:35.377</span>] Starting unit '<span class="t-unit">basic_server.service</span>' via D-Bus...</span></code>
+        </div>
+    </div>
+
+    <h3>T-03 DDS 命令启停（AC-003）</h3>
+    <p><strong>预期</strong>：通过 FastDDS 发送 STOP/START 命令，模块响应启停。<br>
+       <strong>实际</strong>：STOP/START 指令执行正常，PID 刷新符合预期。</p>
+    <div class="terminal-container">
+        <div class="terminal-header"><div class="dot red"></div><div class="dot yellow"></div><div class="dot green"></div></div>
+        <div class="terminal-body">
+            <code class="log-block"><span class="log-line">[<span class="t-time">16:04:25.160</span>] DDS command received: <span class="t-cmd">STOP_GPS_NODE</span></span><span class="log-line">[<span class="t-time">16:04:25.813</span>] [monitor] Stopping unit '<span class="t-unit">gps_node.service</span>' via D-Bus...</span><span class="log-line">[<span class="t-time">16:04:25.881</span>] [monitor] Unit '<span class="t-unit">gps_node.service</span>' is deactivating/final-sigterm</span><span class="log-line">...</span><span class="log-line">[<span class="t-time">16:04:36.426</span>] DDS command received: <span class="t-cmd">START_GPS_NODE</span></span><span class="log-line">[<span class="t-time">16:04:36.886</span>] [monitor] Starting unit '<span class="t-unit">gps_node.service</span>' via D-Bus...</span><span class="log-line">[<span class="t-time">16:04:37.893</span>] [monitor] Unit '<span class="t-unit">gps_node.service</span>' is active. PID: 63074</span></code>
+        </div>
+    </div>
+
+    <h3>T-04 DDS 状态发布（AC-004）</h3>
+    <p><strong>预期</strong>：按模块维度发布 state + error_code。<br>
+       <strong>实际</strong>：状态切换（STOPPED/RUNNING）实时反映在 DDS 数据包中。</p>
+    <div class="terminal-container">
+        <div class="terminal-header"><div class="dot red"></div><div class="dot yellow"></div><div class="dot green"></div></div>
+        <div class="terminal-body">
+            <code class="log-block"><span class="log-line">[<span class="t-time">16:04:36.899</span>] <span class="t-unit">gps_node</span>     | State: <span class="t-err">STOPPED</span> | Error: 0x0000</span><span class="log-line">[<span class="t-time">16:04:36.900</span>] <span class="t-unit">cpunode</span>      | State: RUNNING | Error: 0x0000</span><span class="log-line">[<span class="t-time">16:04:37.895</span>] <span class="t-unit">yesense</span>      | State: RUNNING | Error: 0x0000</span><span class="log-line">[<span class="t-time">16:04:37.895</span>] <span class="t-unit">gps_node</span>     | State: RUNNING | Error: 0x0000</span><span class="log-line">[<span class="t-time">16:04:37.896</span>] <span class="t-unit">rl_deploy</span>    | State: RUNNING | Error: 0x0000</span></code>
+        </div>
+    </div>
+
+    <h3>T-05 健康审计日志（AC-005）</h3>
+    <p><strong>预期</strong>：周期性输出全局健康摘要，异常时列出故障模块。<br>
+       <strong>实际</strong>：审计逻辑能正确捕获 <code>inactive/dead</code> 状态并输出告警。</p>
+    <div class="terminal-container">
+        <div class="terminal-header"><div class="dot red"></div><div class="dot yellow"></div><div class="dot green"></div></div>
+        <div class="terminal-body">
+            <code class="log-block"><span class="log-line">[<span class="t-time">16:04:20.812</span>] [<span class="t-info">audit</span>] Health check pass: 7/7 units are active.</span><span class="log-line">...</span><span class="log-line">[<span class="t-time">16:04:35.886</span>] [<span class="t-info">audit</span>] <span class="t-err">Health check partial: 6/7 active.</span></span><span class="log-line">[<span class="t-time">16:04:35.886</span>] [<span class="t-info">audit</span>]   - <span class="t-unit">gps_node.service: inactive/dead</span></span><span class="log-line">...</span><span class="log-line">[<span class="t-time">16:04:50.897</span>] [<span class="t-info">audit</span>] Health check pass: 7/7 units are active.</span></code>
+        </div>
+    </div>
+
+    <h2>5 遗留问题</h2>
+    <p>无。</p>
+</div>
+
+</body>
+</html>

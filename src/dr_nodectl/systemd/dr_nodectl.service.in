@@ -1,0 +1,19 @@
+[Unit]
+Description=dr_nodectl v2 orchestrator
+# 确保在网络和本地文件系统就绪后启动
+After=network.target local-fs.target
+# 如果使用 NetworkManager，可以添加更严格的依赖
+# After=NetworkManager-wait-online.service
+Requires=local-fs.target
+
+[Service]
+Type=simple
+User=user
+UMask=0002
+ExecStart=@DR_NODECTL_SERVICE_SCRIPT@ --config @DR_NODECTL_SERVICE_CONFIG@
+WorkingDirectory=/var/opt/robot/data
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

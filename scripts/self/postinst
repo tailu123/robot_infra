@@ -1,0 +1,97 @@
+#!/bin/bash
+set -e
+
+INSTALL_PREFIX="/opt/robot/share/robot-infra"
+NODECTL_HOME="${INSTALL_PREFIX}/dr_nodectl"
+NODECTL_BIN="${INSTALL_PREFIX}/bin/dr_nodectl"
+SYSTEM_MONITOR_HOME="${INSTALL_PREFIX}/dr_system_monitor"
+SYSTEM_MONITOR_BIN="${INSTALL_PREFIX}/bin/dr_system_monitor"
+LOG_CONF_SOURCE="${INSTALL_PREFIX}/conf/log.properties"
+LOG_CONF_TARGET="/var/opt/robot/conf/log.properties"
+LOG_GROUP="user"
+NODECTL_USER="user"
+
+echo "robot-infra: Running post-installation setup..."
+
+chmod +x "${NODECTL_BIN}"
+chmod +x "${SYSTEM_MONITOR_BIN}"
+chmod +x "${INSTALL_PREFIX}/scripts/dr_nodectl_run.sh"
+chmod +x "${INSTALL_PREFIX}/scripts/dr_system_monitor_run.sh"
+
+mkdir -p /var/opt/robot/data
+mkdir -p /var/opt/robot/conf
+mkdir -p /var/opt/robot/log
+
+chown "${NODECTL_USER}:${NODECTL_USER}" /var/opt/robot/data
+
+if ! getent group "${LOG_GROUP}" >/dev/null 2>&1; then
+    if [ -n "${SUDO_USER:-}" ] && getent group "${SUDO_USER}" >/dev/null 2>&1; then
+        LOG_GROUP="${SUDO_USER}"
+    else
+        LOG_GROUP=""
+    fi
+fi
+
+if [ -n "${LOG_GROUP}" ]; then
+    chgrp -R "${LOG_GROUP}" /var/opt/robot/log
+    chmod -R g+rwX /var/opt/robot/log
+    find /var/opt/robot/log -type d -exec chmod g+s {} \;
+else
+    echo "robot-infra: warning: no writable log group found; skipped /var/opt/robot/log group setup"
+fi
+
+if [ ! -f "${LOG_CONF_TARGET}" ]; then
+    install -m 0644 "${LOG_CONF_SOURCE}" "${LOG_CONF_TARGET}"
+fi
+
+# --- 安装 dr_nodectl.yaml 到运行时配置路径 ---
+NODECTL_CONF_SOURCE="${NODECTL_HOME}/conf/dr_nodectl.yaml"
+NODECTL_CONF_DIR="/var/opt/robot/conf/dr_nodectl"
+NODECTL_CONF_TARGET="${NODECTL_CONF_DIR}/dr_nodectl.yaml"
+mkdir -p "${NODECTL_CONF_DIR}"
+chown "${NODECTL_USER}:${NODECTL_USER}" "${NODECTL_CONF_DIR}"
+install -m 0644 "${NODECTL_CONF_SOURCE}" "${NODECTL_CONF_TARGET}"
+chown "${NODECTL_USER}:${NODECTL_USER}" "${NODECTL_CONF_TARGET}"
+
+install_service() {
+    local source_file="$1"
+    local target_file="$2"
+
+    install -m 0644 "${source_file}" "${target_file}"
+}
+
+if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
+    # --- 安装 polkit 规则，允许 dr_nodectl 用户管理 systemd unit ---
+    # polkit >= 0.106 使用 JS .rules（/etc/polkit-1/rules.d/）
+    # polkit <= 0.105（Ubuntu 18.04 / L4T 等）只识别 .pkla（/etc/polkit-1/localauthority/50-local.d/）
+    # 为兼容两种环境，两份都安装；不支持的那一份会被对应版本的 polkit 忽略。
+    POLKIT_RULES_DIR="/etc/polkit-1/rules.d"
+    POLKIT_PKLA_DIR="/etc/polkit-1/localauthority/50-local.d"
+    mkdir -p "${POLKIT_RULES_DIR}" "${POLKIT_PKLA_DIR}"
+    if [ -f "${NODECTL_HOME}/polkit/50-dr-nodectl.rules" ]; then
+        install -m 0644 "${NODECTL_HOME}/polkit/50-dr-nodectl.rules" "${POLKIT_RULES_DIR}/50-dr-nodectl.rules"
+    fi
+    if [ -f "${NODECTL_HOME}/polkit/50-dr-nodectl.pkla" ]; then
+        install -m 0644 "${NODECTL_HOME}/polkit/50-dr-nodectl.pkla" "${POLKIT_PKLA_DIR}/50-dr-nodectl.pkla"
+    fi
+
+    # 重启 polkit 让新规则立即生效（不同发行版服务名可能不同，逐个尝试）
+    if systemctl list-unit-files | grep -q '^polkit\.service'; then
+        systemctl restart polkit.service || true
+    elif systemctl list-unit-files | grep -q '^polkitd\.service'; then
+        systemctl restart polkitd.service || true
+    fi
+
+    install_service "${NODECTL_HOME}/systemd/dr_nodectl.service" "/lib/systemd/system/dr_nodectl.service"
+    install_service "${SYSTEM_MONITOR_HOME}/systemd/dr_system_monitor.service" "/lib/systemd/system/dr_system_monitor.service"
+    systemctl daemon-reload
+    systemctl enable dr_nodectl.service
+    systemctl enable dr_system_monitor.service
+    systemctl restart --no-block dr_nodectl.service
+    systemctl restart --no-block dr_system_monitor.service
+else
+    echo "robot-infra: systemd not available, skipped service enablement"
+fi
+
+echo "robot-infra: Post-installation completed successfully"
+exit 0
